@@ -1,0 +1,250 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.1cm,top=2.3cm,bottom=2.1cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{needspace}
+\setlength{\headheight}{14pt}
+
+% --- Idioma (sin babel) ---
+\renewcommand{\contentsname}{Contenido}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\figurename}{Figura}
+
+% --- Paleta GeoStats ---
+\definecolor{navy}{HTML}{1D3B50}
+\definecolor{rust}{HTML}{8B3A26}
+\definecolor{sand}{HTML}{F3E3A1}
+\definecolor{band}{HTML}{E3E8EB}
+\definecolor{paper}{HTML}{F2F1EF}
+\definecolor{ink}{HTML}{17303F}
+\color{ink}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4em}
+\setlist{nosep,leftmargin=1.3em,itemsep=0.25em}
+\renewcommand{\arraystretch}{1.1}
+
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{0.6em}{}[\vspace{0.3em}{\color{rust}\titlerule[1.2pt]}]
+\titleformat{\subsection}{\large\bfseries\color{rust}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.4em}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.2em}
+
+\let\origsection\section
+\renewcommand{\section}{\par\needspace{12\baselineskip}\origsection}
+\let\origsubsection\subsection
+\renewcommand{\subsection}{\par\needspace{6\baselineskip}\origsubsection}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navy}GeoStats \textbar{} Datos Abiertos de Nuevo León}
+\fancyhead[R]{\small\color{navy}Reporte de servicio social}
+\fancyfoot[C]{\small\color{navy}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\color{rust}\hrule width\headwidth height 0.4pt}
+
+\newcommand{\pend}[1]{\colorbox{sand}{\strut\small #1}}
+\newcommand{\cifra}[2]{\begin{minipage}[t]{0.23\textwidth}\centering{\Large\bfseries\color{rust}#1}\\[-0.1em]{\footnotesize #2}\end{minipage}}
+
+\begin{document}
+
+% ---------------- Portada compacta ----------------
+\begin{center}
+{\color{navy}\rule{\textwidth}{2.2pt}}\\[0.9em]
+{\Huge\bfseries\color{navy} Exploración y monitoreo del\\[0.15em] catálogo de Datos Abiertos de Nuevo León}\\[0.7em]
+{\large\color{rust} Reporte ejecutivo de servicio social}\\[0.5em]
+{\normalsize Emiliano Hervert De la Cruz \quad\textbullet\quad GeoStats \quad\textbullet\quad Noviembre de 2026}\\[0.6em]
+{\color{navy}\rule{\textwidth}{0.6pt}}
+\end{center}
+
+\vspace{0.3em}
+\begin{center}
+\cifra{131}{bases de datos\\analizadas}\hfill
+\cifra{1\,534}{variables\\documentadas}\hfill
+\cifra{78}{organizaciones\\publicadoras}\hfill
+\cifra{89.3}{puntaje promedio\\de completitud (0--100)}
+\end{center}
+
+\section{Resumen ejecutivo}
+Durante este periodo se construyó un flujo de trabajo completo para conocer, medir y dar seguimiento a la calidad del catálogo de datos abiertos del Gobierno de Nuevo León: un \textbf{script de captura} que descarga el catálogo y los diccionarios de variables del portal, un \textbf{análisis exploratorio (EDA)} en cuaderno de Jupyter, un \textbf{dashboard interactivo} protegido con contraseña, una \textbf{infografía-guía} para que cualquier persona pueda reproducir el proceso y un \textbf{repositorio público} que reúne todo con instrucciones paso a paso.
+
+Con la captura de octubre de 2026 se analizaron 131 bases de datos y 1\,534 variables de 78 organizaciones. El catálogo es, en general, sólido (puntaje promedio de 89.3 sobre 100; 77 bases alcanzan 100), pero tiene áreas claras de mejora: el 20.6\,\% de las bases está vencido respecto a su periodicidad declarada, el 28\,\% no tiene grupo temático asignado y hay inconsistencias en etiquetas, diccionarios y nombres. Estos hallazgos se presentaron al personal del portal de datos abiertos junto con propuestas de mejora.
+
+\section{Contexto y objetivo}
+GeoStats busca aprovechar los datos abiertos del estado para proyectos de análisis y divulgación. Antes de elegir qué analizar, hacía falta saber \emph{qué hay, en qué estado está y qué tan confiable es} el catálogo. El objetivo del servicio social fue: (1) automatizar la captura de la información del portal, (2) medir la calidad y completitud de cada base, (3) poner esa información en una herramienta de consulta sencilla y (4) documentarlo para que el trabajo sea reproducible por otras personas.
+
+
+\section{Trabajo realizado}
+\subsection{Captura de datos (\texttt{actualizar\_datos.py})}
+El webscraping se desarrolló en conjunto con Mateo Rodolfo Flores Torres y Pablo Aziel Domínguez López. Es un script en Python que consulta la API pública del portal (CKAN, \texttt{catalogodatos.nl.gob.mx}) y genera dos tablas: \texttt{catalogo\_datos.csv} (una fila por base: organización, grupos, etiquetas, periodicidad, fechas, licencia, recursos) y \texttt{tabla\_variables.csv} (una fila por variable, tomada de los diccionarios de datos). Admite filtros por grupo y por número de archivos, registra la \emph{fecha de captura} y detecta tres formas distintas de estructurar un diccionario (normal, encabezado en la segunda fila y lectura posicional), ya que los diccionarios del portal no siguen un formato único.
+
+\subsection{Análisis exploratorio (cuaderno de Jupyter)}
+El EDA recorre el catálogo desde distintos ángulos: volumen de bases por organización y grupo, vigencia, formatos y licencias, riqueza de los diccionarios, etiquetado y calidad de los metadatos. Su resultado es el insumo de los hallazgos de este reporte y de las ideas de proyecto.
+
+\subsection{Dashboard interactivo}
+A partir de las dos tablas, \texttt{generar\_dashboard\_data.py} calcula los indicadores y produce un archivo JSON; \texttt{build.js} lo incrusta en una página HTML cifrada (AES) con contraseña, que se abre en cualquier navegador y se comparte como un solo archivo. Incluye resumen general, exploración por grupo, organización y etiqueta, vigencia, calidad de metadatos y un buscador de variables, con la paleta visual de GeoStats y modo claro/oscuro. Todo el proceso se ejecuta con un solo comando (\texttt{actualizar\_dashboard.bat} en Windows o \texttt{.sh} en Linux/macOS).
+
+\subsection{Infografía-guía}
+Una infografía tutorial explica, para personas sin experiencia técnica, cómo verificar que Git esté instalado, instalar Python y Node.js, clonar el repositorio, capturar los datos, generar el dashboard y explorar cada sección, con una tabla de problemas comunes y sus soluciones.
+
+\subsection{Repositorio y documentación}
+Un repositorio nuevo reúne la captura, el EDA, el dashboard, los scripts de ejecución, un README con instrucciones y los entregables en \texttt{docs/}. El código se publica bajo licencia MIT (solo se pide dar crédito); la documentación bajo CC BY 4.0; y los datos pertenecen al Gobierno del Estado de Nuevo León, con las licencias que cada base declara en el portal.
+
+\section{Metodología y consideraciones}
+\subsection{Puntaje de completitud (0 a 100)}
+Cada base recibe un puntaje que mide qué tan completa y utilizable es su información. Se evalúan cinco criterios con el mismo peso (20 puntos cada uno):
+
+\begin{center}
+\begin{tabularx}{0.95\textwidth}{@{}>{\bfseries}l X r@{}}
+\toprule
+Criterio & Se cumple cuando\ldots & Puntos \\
+\midrule
+Diccionario & la base cuenta con diccionario de datos con variables identificables & 20 \\
+Etiquetas & tiene al menos una etiqueta temática & 20 \\
+Grupo & está asignada a un grupo temático del portal & 20 \\
+Descripción & su descripción tiene más de 5 palabras & 20 \\
+Vigente & su fecha de actualización es acorde con la periodicidad declarada & 20 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+El puntaje es una \emph{medida de metadatos}, no de la calidad de los datos en sí: una base con 100 puntos está bien documentada, pero eso no garantiza que sus valores sean correctos. Los pesos iguales son una decisión de simplicidad y transparencia; pueden ajustarse si GeoStats prefiere priorizar algún criterio.
+
+\subsection{Vigencia y fechas de referencia}
+Una base se considera \emph{vencida} cuando ha pasado más tiempo desde su última actualización que el que permite su periodicidad declarada. Como esto depende de \emph{cuándo} se evalúa, el dashboard distingue dos fechas: la \textbf{fecha de captura} (cuándo se descargó el catálogo) y la \textbf{fecha de referencia} (contra la cual se mide la vigencia). Los mismos datos arrojan 27 bases vencidas con referencia al 31 de octubre de 2026 y 40 con referencia al 28 de noviembre de 2026. Por ello, las cifras de este reporte usan la referencia del 31 de octubre, y el dashboard permite fijarla con \texttt{-{}-fecha-referencia}.
+
+\subsection{Otras consideraciones}
+\begin{itemize}
+\item \textbf{Duplicados:} se detectan nombres repetidos ignorando mayúsculas y espacios; las variables de bases con el mismo nombre se fusionan en el análisis de variables.
+\item \textbf{Diccionarios irregulares:} la lectura en tres modos reduce pérdidas, pero un diccionario muy atípico puede quedar sin variables; en la captura de octubre no hubo casos irregulares.
+\item \textbf{Alcance:} el análisis es una fotografía del catálogo en una fecha; no evalúa el contenido de las bases ni su cobertura geográfica o temporal.
+\item \textbf{Dependencias:} el dashboard carga D3 y CryptoJS desde internet; el scraper requiere conexión al portal.
+\end{itemize}
+
+\section{Hallazgos principales}
+Cifras de la captura del 18 de octubre de 2026, con referencia de vigencia al 31 de octubre. La presentación al portal (sección 6) usó una captura anterior de 125 bases, por lo que sus cifras difieren un poco de las de esta sección.
+
+\begin{center}
+\begin{tabularx}{0.95\textwidth}{@{}X r@{}}
+\toprule
+Indicador & Resultado \\
+\midrule
+Bases con puntaje 100 / entre 80 y 99 / entre 60 y 79 / menor a 60 & 77 / 39 / 14 / 1 \\
+Bases vencidas según su periodicidad & 27 (20.6\,\%) \\
+Bases sin grupo temático (puntaje promedio 72.4) & 37 (28\,\%) \\
+\hspace{1em}de las cuales, vencidas & 11 \\
+Bases sin periodicidad declarada & 8 \\
+Bases sin diccionario / sin etiquetas & 2 / 3 \\
+Nombres duplicados (``Solicitudes de Acceso a la Información'') & 3 bases \\
+Bases nuevas / actualizadas recientemente & 2 / 49 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Calidad por grupo temático}
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Grupo & Bases & Puntaje prom. & Vencidas \\
+\midrule
+Asistencia Social & 19 & 97.9 & 2 \\
+Infraestructura & 16 & 97.5 & 2 \\
+Administración y Finanzas & 14 & 95.7 & 2 \\
+Educación & 14 & 95.7 & 3 \\
+Atención Ciudadana & 11 & 96.4 & 1 \\
+Perspectiva de Género e Interseccionalidad & 11 & 100.0 & 0 \\
+Transparencia y Combate a la Corrupción & 10 & 96.0 & 2 \\
+Medio Ambiente & 9 & 97.8 & 1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Lecturas clave.} (1) Las bases que tienen grupo están muy bien documentadas; la brecha de calidad se concentra en las 37 que no lo tienen. (2) \emph{Movilidad y Transporte} tiene 5 de 7 bases vencidas, la mayor proporción entre los grupos, lo que limita cualquier análisis de transporte. (3) \emph{Perspectiva de Género} es el grupo con mejor desempeño (puntaje 100 y ninguna base vencida).
+
+\section{Presentación de hallazgos al portal de datos abiertos}
+Los resultados se presentaron al personal del portal de datos abiertos en la presentación \emph{Radiografía del Portal de Datos Abiertos de Nuevo León} (análisis y dashboard: Emiliano Hervert De la Cruz; webscraping: Mateo Rodolfo Flores Torres y Pablo Aziel Domínguez López). Parte de cuatro preguntas: qué bases hay, de quién son, qué hay adentro y qué variables se repiten entre bases. Está disponible en línea en \url{https://eda-datos-abierto-nuevo-leon-presen.vercel.app}.
+
+\subsection{Hallazgos presentados}
+Cifras de la captura usada en la presentación (125 bases):
+\begin{center}
+\begin{tabularx}{0.95\textwidth}{@{}X r@{}}
+\toprule
+Indicador & Resultado \\
+\midrule
+Bases / organizaciones / grupos temáticos & 125 / 73 / 17 \\
+Variables descritas & 1\,664 \\
+Bases que comparten la variable «municipio» & 41 \\
+Pares de bases que comparten al menos una variable & 1\,774 \\
+Bases vencidas según su propia periodicidad & 39 (casi un tercio) \\
+Bases sin grupo asignado & 38 (30\,\%) \\
+Bases con puntaje menor a 80 (promedio general 86.6) & 16 \\
+Bases sin diccionario de datos & 2 \\
+Etiquetas distintas / etiquetas oficiales & 146 / 29 \\
+Bases ofrecidas solo en CSV & 122 de 125 \\
+Nombres repetidos & 2 (3 registros cada uno) \\
+Bases sin ninguno de los problemas anteriores & 39 (31\,\%) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Recomendaciones presentadas}
+\begin{enumerate}[leftmargin=1.6em]
+\item \textbf{Acceso a los datos:} ofrecer APIs; hoy 122 de 125 bases solo se descargan como CSV.
+\item \textbf{Navegación:} corregir grupos y categorías. Deportes, con 4 bases en el catálogo, no aparece en la página principal.
+\item \textbf{Errores:} corregir el mensaje «404 Not Found -- Grupo no encontrado» que aparece a veces al dar clic en Flujo de actividad.
+\item \textbf{Contenido:} retirar la nota .txt de FOMERREY, que es una nota informativa sobre su proceso de extinción publicada como si fuera una base de datos.
+\item \textbf{Metadatos:} asignar grupo a toda base; 38 de 125 no tienen grupo ni categoría.
+\item \textbf{Uso de los datos:} incorporar ejemplos de uso, visualizaciones o casos de éxito que inviten a reutilizarlos.
+\end{enumerate}
+
+
+\section{Ideas de proyecto propuestas a GeoStats}
+A partir de las bases del catálogo se propusieron seis ideas de proyecto con enfoque geoespacial, desarrolladas en la presentación \emph{Seis ideas de proyecto con Datos Abiertos NL}: cada una incluye objetivo, entregables, por qué importa, bases del portal con sus variables y datos externos útiles.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\bfseries}p{3.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+Idea & Qué busca & Base principal del portal & Falta de fuera \\
+\midrule
+1. Parques y áreas verdes & Zonas lejos de un parque y población afectada & Directorio de Parques de NL (puntos; solo parques estatales y turísticos) & Parques urbanos, calles, población por AGEB, vegetación \\
+2. Salud y mujeres & Atención en salud por sexo, edad y municipio frente a apoyos a mujeres & 7 bases de salud y apoyos, todas con municipio & Población, límites, CLUES \\
+3. Maltrato animal & Dónde y cuándo se concentran las denuncias y cuántas se atienden & 2 bases (2025 y 2026) de la Secretaría de Medio Ambiente & Población, límites \\
+4. Agua y residuos & Consumo, disponibilidad y pérdidas de agua; residuos por municipio & 4 bases de Agua y Drenaje de Monterrey y 1 de SIMEPRODE & Población, lluvia y sequía \\
+5. Vivienda e inclusión & Dónde llegan los programas de vivienda y a quién & 6 bases del Instituto de la Vivienda & Censo, CONEVAL \\
+6. Salud mental & Motivos de atención por sexo, edad y municipio & Base de Salud Mental (Secretaría de Salud) & Población, CLUES \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Solo 9 de las 131 bases traen coordenadas, y en salud y maltrato animal el detalle máximo es el municipio. Los parques urbanos no están en el portal, así que esa idea requiere una capa externa. Se sugiere empezar con maltrato animal como piloto rápido, porque sus datos ya están limpios, mientras se arma la capa de parques. La selección final de ideas queda por definir.
+
+\section{Entregables y conclusiones}
+\begin{center}
+\begin{tabularx}{0.95\textwidth}{@{}>{\bfseries}l X@{}}
+\toprule
+Entregable & Descripción \\
+\midrule
+Script de captura & Descarga catálogo y diccionarios del portal a dos tablas CSV. \\
+Cuaderno EDA & Análisis exploratorio del catálogo y su calidad. \\
+Dashboard & Página cifrada e interactiva, generada con un comando. \\
+Infografía-guía & Tutorial visual de instalación, captura, creación y exploración. \\
+Repositorio & Código, README, licencias y documentación reunidos. \\
+Presentación de ideas & Seis propuestas de proyecto con los datos abiertos. \\
+Este reporte & Resumen ejecutivo del trabajo, metodología y hallazgos. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Conclusiones.} El catálogo de datos abiertos de Nuevo León está, en su mayoría, bien documentado, pero su utilidad para proyectos de análisis depende de resolver problemas puntuales y concentrados: bases vencidas, sin grupo y con metadatos faltantes. El flujo construido permite repetir esta medición cuando se desee y comparar su evolución en el tiempo. Como siguientes pasos se proponen: elegir las ideas de la sección 7 que se desarrollarán y seguir mejorando el dashboard.
+
+\vspace{0.8em}
+{\footnotesize\color{navy}Datos: Gobierno del Estado de Nuevo León, Portal de Datos Abiertos (catalogodatos.nl.gob.mx). Código bajo licencia MIT; documentación bajo CC BY 4.0. Repositorio: \url{https://github.com/EmiHervert/GeoStats_DatosAbiertosNL}.}
+
+\end{document}

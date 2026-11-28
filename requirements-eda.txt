@@ -1,6 +1,0 @@
-# Dependencias para abrir y ejecutar el notebook de EDA (eda/EDA_DatosAbiertosNL.ipynb).
-# Incluye las del scraper y el dashboard.
--r requirements.txt
-matplotlib
-seaborn
-notebook
